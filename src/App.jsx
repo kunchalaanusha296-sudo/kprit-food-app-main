@@ -13,12 +13,22 @@ import Drinks from './Drinks';
 import AboutUs from './AboutUs';
 import Cart from './Cart';
 
+import Register from './Register';
+import Login from './Login';
+
 import './App.css';
 
 export default function App() {
     const count = useSelector(s =>
         s.cart.reduce((n, x) => n + x.quantity, 0)
     );
+
+    const user = JSON.parse(localStorage.getItem("loggedInUser"));
+
+    const logoutLogics = () => {
+        localStorage.removeItem("loggedInUser");
+        window.location.reload();
+    };
 
     return (
         <BrowserRouter>
@@ -47,6 +57,17 @@ export default function App() {
                         <NavLink className="cart-link" to="/cart">
                             🛒 Cart <b>{count}</b>
                         </NavLink>
+
+                        <NavLink to="/register">Register</NavLink>
+
+                        {user ? (
+                            <>
+                                <span>Welcome {user.name}</span>
+                                <button onClick={logoutLogics}>Logout</button>
+                            </>
+                        ) : (
+                            <NavLink to="/login">Login</NavLink>
+                        )}
                     </nav>
                 </header>
 
@@ -60,6 +81,9 @@ export default function App() {
                         <Route path="/drinks" element={<Drinks />} />
                         <Route path="/aboutus" element={<AboutUs />} />
                         <Route path="/cart" element={<Cart />} />
+
+                        <Route path="/register" element={<Register />} />
+                        <Route path="/login" element={<Login />} />
                     </Routes>
                 </main>
 

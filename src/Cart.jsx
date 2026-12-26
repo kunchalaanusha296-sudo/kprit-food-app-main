@@ -3,12 +3,17 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import QRCode from 'react-qr-code';
+import emailjs from '@emailjs/browser';
+import Swal from 'sweetalert2';
+import confetti from 'canvas-confetti';
+
 import {
     removeFromCart,
     decreaseQuantity,
     addToCart,
     clearCart
 } from './CartSlice';
+
 import { toast } from 'react-toastify';
 
 export default function Cart() {
@@ -17,6 +22,7 @@ export default function Cart() {
 
     const [showQR, setShowQR] = useState(false);
     const [paymentMethod, setPaymentMethod] = useState('');
+    const [customerEmail, setCustomerEmail] = useState('');
 
     const total = items.reduce(
         (sum, x) => sum + x.price * x.quantity, 0
@@ -25,6 +31,102 @@ export default function Cart() {
     const finalAmount = total;
 
     const upiLink = `upi://pay?pa=7396028698@ylb&pn=Foodie&am=${finalAmount.toFixed(2)}&cu=INR`;
+
+    const handleCheckout = () => {
+        if (!customerEmail.trim()) {
+            toast.error('Please enter your email address!');
+            return;
+        }
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())) {
+            toast.error('Please enter a valid email address!');
+            return;
+        }
+
+        if (!items.length) {
+            toast.error('Your cart is empty!');
+            return;
+        }
+
+        const templateParams = {
+            order_id: `FOODIE-${Date.now()}`,
+            orders: items.map(item => ({
+                name: item.name,
+                price: (item.price * item.quantity).toFixed(2),
+                units: item.quantity
+            })),
+            cost: {
+                shipping: 0,
+                tax: 0,
+                total: total.toFixed(2)
+            },
+            email: customerEmail.trim()
+        };
+
+        emailjs.send(
+            'service_ak980eb',
+            'template_uicffs6',
+            templateParams,
+            'CnbA3ulwUiFeUuqwy'
+        )
+        .then(() => {
+            Swal.fire({
+                icon: "success",
+                title: "🎉 Order Placed!",
+                text: `Your order has been placed successfully.\nOrder ID: ${templateParams.order_id}`,
+                showConfirmButton: true,
+                confirmButtonText: "Track Order",
+                confirmButtonColor: "#2563eb",
+                showCancelButton: true,
+                cancelButtonText: "Close",
+                cancelButtonColor: "#ef4444",
+                timer: 3000,
+                timerProgressBar: true,
+            }).then(() => {
+
+                const duration = 5 * 1000;
+                const end = Date.now() + duration;
+
+                (function frame() {
+                    confetti({
+                        particleCount: 30,
+                        angle: 90,
+                        spread: 30,
+                        startVelocity: 20,
+                        origin: {
+                            x: Math.random(),
+                            y: 1.2
+                        },
+                        gravity: -0.3,
+                        colors: [
+                            "#FF0000",
+                            "#00FF00",
+                            "#0000FF",
+                            "#FFFF00",
+                            "#FF69B4"
+                        ],
+                        shapes: ["circle"]
+                    });
+
+                    if (Date.now() < end) {
+                        requestAnimationFrame(frame);
+                    }
+                })();
+
+            });
+        })
+        .catch((error) => {
+            console.error('EmailJS error:', error);
+
+            Swal.fire({
+                icon: "error",
+                title: "Email Sending Failed!",
+                text: "Please try again.",
+                confirmButtonText: "OK",
+                confirmButtonColor: "#ef4444"
+            });
+        });
+    };
 
     return (
         <section className="cart-page">
@@ -176,6 +278,33 @@ export default function Cart() {
                                     </p>
                                 </div>
                             )}
+
+                            <div style={{ marginTop: '25px' }}>
+                                <label>
+                                    📧 Enter your Gmail to receive order confirmation
+                                </label>
+
+                                <input
+                                    type="email"
+                                    value={customerEmail}
+                                    onChange={(e) => setCustomerEmail(e.target.value)}
+                                    placeholder="you@example.com"
+                                    style={{
+                                        width: '100%',
+                                        padding: '12px',
+                                        marginTop: '10px',
+                                        boxSizing: 'border-box'
+                                    }}
+                                />
+                            </div>
+
+                            <button
+                                className="checkout-btn"
+                                style={{ marginTop: '15px' }}
+                                onClick={handleCheckout}
+                            >
+                                ✅ Checkout & Send Email
+                            </button>
                         </div>
                     </aside>
                 </div>
